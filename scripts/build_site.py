@@ -309,6 +309,7 @@ def episode_page(v, episodes, shorts):
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Mr+Dafoe&display=swap" rel="stylesheet">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <style>{EP_CSS}</style>
+<script src="/assets/track.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -325,7 +326,7 @@ def episode_page(v, episodes, shorts):
     <p class="meta">{fmt_date(v['published'])} · Telugu podcast · <span lang="te">తెలుగు పాడ్‌కాస్ట్</span></p>
     <p class="lead">{e(lead)}</p>
   </div>
-  <div class="player"><iframe id="yt" src="https://www.youtube.com/embed/{e(v['id'])}?rel=0&amp;modestbranding=1&amp;playsinline=1" title="{e(v['title'])}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div class="player"><iframe id="yt" src="https://www.youtube.com/embed/{e(v['id'])}?rel=0&amp;modestbranding=1&amp;playsinline=1&amp;enablejsapi=1" title="{e(v['title'])}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   <div class="acts"><a class="btn btn-line" href="{e(yt)}" target="_blank" rel="noopener">Watch on YouTube</a><a class="btn btn-gold" href="{YT}?sub_confirmation=1" target="_blank" rel="noopener">Subscribe</a></div>
   <div class="cols">
     <div class="about">
@@ -347,7 +348,7 @@ def episode_page(v, episodes, shorts):
 <nav><a href="../../">Home</a><a href="{YT}" target="_blank" rel="noopener">YouTube</a><a href="https://www.instagram.com/realtalksrammy/" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/company/realtalksrammy/" target="_blank" rel="noopener">LinkedIn</a></nav></div></footer>
 <script>
 /* Chapter links start the embedded player at that moment; without JavaScript they open YouTube. */
-document.querySelectorAll('.chapters a[data-t]').forEach(a=>a.addEventListener('click',ev=>{{ev.preventDefault();const f=document.getElementById('yt');f.src='https://www.youtube.com/embed/{e(v['id'])}?rel=0&modestbranding=1&playsinline=1&start='+a.dataset.t;f.scrollIntoView({{behavior:'smooth',block:'center'}})}}));
+document.querySelectorAll('.chapters a[data-t]').forEach(a=>a.addEventListener('click',ev=>{{ev.preventDefault();const f=document.getElementById('yt');f.src='https://www.youtube.com/embed/{e(v['id'])}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&start='+a.dataset.t;f.scrollIntoView({{behavior:'smooth',block:'center'}})}}));
 </script>
 </body>
 </html>
@@ -413,7 +414,8 @@ def main():
 
     # 404
     (OUT / "404.html").write_text(f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Page not found | {SHOW}</title><meta name="robots" content="noindex"><style>{EP_CSS}</style></head><body>
+<title>Page not found | {SHOW}</title><meta name="robots" content="noindex"><style>{EP_CSS}</style><script src="/assets/track.js" defer></script>
+</head><body>
 <main class="wrap" style="padding:120px 28px;text-align:center"><h1>Page not found</h1><p class="lead" style="margin:16px auto 30px">This page doesn't exist. Head back to the episodes.</p>
 <a class="btn btn-gold" href="/">Go to {SHOW}</a></main></body></html>""")
 
