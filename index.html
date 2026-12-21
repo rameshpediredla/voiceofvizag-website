@@ -428,6 +428,7 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)closePlayer()});
 $('#closeDlg').addEventListener('click',closePlayer);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b){e.preventDefault();openPlayer(b.dataset.play,+b.dataset.t||0)}});
+document.addEventListener('load',e=>{const im=e.target;if(im.tagName==='IMG'&&im.dataset.fb&&!im.dataset.tried&&im.naturalWidth<=120){im.dataset.tried=1;im.src=fallbackThumb(im.dataset.fb)}},true);
 document.addEventListener('error',e=>{const im=e.target;if(im.tagName==='IMG'&&im.dataset.fb&&!im.dataset.tried){im.dataset.tried=1;im.src=fallbackThumb(im.dataset.fb)}},true);
 $('#playLatest').addEventListener('click',()=>videos[0]&&openPlayer(videos[0].id));
 
