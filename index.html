@@ -72,6 +72,7 @@ h2{font-family:var(--display);font-weight:700;font-size:clamp(36px,5vw,58px);lin
     <nav aria-label="Main">
       <a href="#latest">Latest</a>
       <a href="#episodes">Episodes</a>
+      <a href="#shorts">Shorts</a>
       <a href="#about">About</a>
       <a class="btn btn-gold" href="https://www.youtube.com/@RealTalksRammy?sub_confirmation=1" target="_blank" rel="noopener">Subscribe</a>
     </nav>
@@ -211,7 +212,7 @@ mark{background:rgba(242,181,51,.3);color:inherit;border-radius:3px;padding:0 1p
       <div class="search" id="searchBox">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search episodes</label>
-        <input id="q" type="search" placeholder="Search by guest, topic or episode (e.g. RTR01)" autocomplete="off">
+        <input id="q" type="search" placeholder="Search episodes and shorts by guest, topic or code (e.g. RTR01)" autocomplete="off">
         <button class="clear" id="clearQ" type="button" aria-label="Clear search">×</button>
       </div>
       <label for="sort" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Sort episodes</label>
@@ -220,6 +221,40 @@ mark{background:rgba(242,181,51,.3);color:inherit;border-radius:3px;padding:0 1p
     <p class="count" id="count" aria-live="polite"></p>
     <div class="grid-eps" id="grid"></div>
     <div class="empty" id="empty"><b>No episodes found</b>Try a guest's name, a topic like "GTM", or an episode number.</div>
+  </div>
+</section>
+
+<style>
+.shorts{padding:20px 0 90px}
+.shorts .head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.shorts .head p{color:#CFC3B1;font-size:18px;margin-top:10px}
+.snav{display:flex;gap:10px}
+.snav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:20px;line-height:1;display:grid;place-items:center}
+.snav button:hover{border-color:var(--gold);color:var(--gold)}
+.srow{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:30px 2px 14px;scrollbar-width:thin;scrollbar-color:#3a2f25 transparent}
+.short{flex:0 0 auto;width:clamp(200px,22vw,250px);scroll-snap-align:start;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .25s,border-color .25s}
+.short:hover{transform:translateY(-4px);border-color:rgba(242,181,51,.55)}
+.sthumb{position:relative;display:block;width:100%;aspect-ratio:9/16;background:#000}
+.sthumb img{width:100%;height:100%;object-fit:cover}
+.sthumb .badge{position:absolute;top:10px;left:10px;background:rgba(10,8,7,.8);border:1px solid rgba(242,181,51,.5);color:var(--gold);font-family:var(--display);font-weight:700;letter-spacing:.06em;font-size:13px;padding:3px 9px;border-radius:6px}
+.sthumb .play span{width:54px;height:54px}
+.sthumb .play svg{width:20px;height:20px}
+.short .sb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.short h4{font-size:16px;font-weight:700;line-height:1.35;color:var(--cream)}
+.short .g{color:var(--muted);font-size:14px}
+.short .full{margin-top:auto;padding-top:8px;text-align:left;color:var(--gold);font-weight:700;font-size:14px}
+.short .full:hover{text-decoration:underline}
+.snone{display:none;color:var(--muted);padding:20px 0}
+@media (max-width:720px){.snav{display:none}}
+</style>
+<section class="shorts" id="shorts" hidden>
+  <div class="wrap">
+    <div class="head">
+      <div><span class="label">Shorts</span><h2 style="margin-top:12px">Quick takes</h2><p id="shortsSub">Short clips from the conversations. Tap one to watch, or jump to the full episode.</p></div>
+      <div class="snav"><button type="button" id="sPrev" aria-label="Scroll shorts left">‹</button><button type="button" id="sNext" aria-label="Scroll shorts right">›</button></div>
+    </div>
+    <div class="srow" id="srow" aria-label="Shorts"></div>
+    <p class="snone" id="snone">No shorts match your search.</p>
   </div>
 </section>
 
@@ -275,6 +310,10 @@ dialog::backdrop{background:rgba(5,4,3,.88);backdrop-filter:blur(6px)}
 .x{position:absolute;top:0;right:0;width:44px;height:44px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line);font-size:24px;line-height:1;display:grid;place-items:center}
 .x:hover{border-color:var(--gold);color:var(--gold)}
 .dwrap{position:relative;padding-top:52px}
+dialog.vertical{width:min(420px,calc(100vw - 32px))}
+dialog.vertical .frame{aspect-ratio:9/16;width:auto;height:min(680px,calc(100svh - 240px));margin:0 auto}
+dialog.vertical .pinfo{flex-direction:column;align-items:flex-start}
+dialog.vertical .pinfo h3{font-size:20px;text-transform:none;font-family:var(--sans)}
 </style>
 <dialog id="dlg" aria-label="Episode player">
   <div class="dwrap">
@@ -303,7 +342,11 @@ const isNew=iso=>(Date.now()-new Date(iso))<14*864e5;
 const thumb=v=>v.thumb||`https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/maxresdefault.jpg`;
 const fallbackThumb=id=>`https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
 const chapters=desc=>{const out=[];for(const line of String(desc||'').split('\n')){const m=line.trim().match(/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+[-–—]?\s*(.+)$/);if(m){const p=m[1].split(':').map(Number);const s=p.reduce((a,n)=>a*60+n,0);out.push({t:m[1],s,label:m[2].trim()})}}return out};
-let videos=[],q='',sort='new';
+let all=[],videos=[],shorts=[],q='',sort='new';
+const kind=v=>v.type||(/RTR\s?SH|#\w*shorts\b/i.test(v.title)?'short':'episode');
+const sthumb=id=>`https://i.ytimg.com/vi/${encodeURIComponent(id)}/oardefault.jpg`;
+const epFor=s=>{const g=(s.guest||'').trim().toLowerCase();return g?videos.find(e=>(e.guest||'').trim().toLowerCase()===g):null};
+const matches=(v,terms)=>{const hay=[v.topic,v.guest,v.code,v.title,v.description].join(' ').toLowerCase();return terms.every(t=>hay.includes(t))};
 
 function hl(text){const t=esc(text);if(!q)return t;const words=q.split(/\s+/).filter(Boolean).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(!words.length)return t;return t.replace(new RegExp('('+words.map(w=>esc(w)).join('|')+')','gi'),'<mark>$1</mark>')}
 
@@ -327,7 +370,7 @@ function renderFeature(){
 
 function renderGrid(){
   const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
-  let list=videos.filter(v=>{if(!terms.length)return true;const hay=[v.topic,v.guest,v.code,v.title,v.description].join(' ').toLowerCase();return terms.every(t=>hay.includes(t))});
+  let list=videos.filter(v=>!terms.length||matches(v,terms));
   list=list.slice().sort((a,b)=>sort==='new'?b.published.localeCompare(a.published):a.published.localeCompare(b.published));
   const n=videos.length;
   $('#count').textContent=terms.length?`${list.length} of ${n} episode${n===1?'':'s'} match “${q}”`:`${n} episode${n===1?'':'s'}`;
@@ -343,17 +386,39 @@ function renderGrid(){
     </button>`).join('');
   if(!terms.length&&n<3) html+=`<div class="soon"><img src="assets/logo-gold.webp" alt="" loading="lazy"><b>More episodes coming</b><span>New conversations are on the way. Subscribe so you don't miss them.</span></div>`;
   $('#grid').innerHTML=html;
+  renderShorts(terms);
+}
+
+function renderShorts(terms){
+  const sec=$('#shorts');sec.hidden=!shorts.length;if(!shorts.length)return;
+  const list=shorts.filter(v=>!terms.length||matches(v,terms));
+  $('#snone').style.display=list.length?'none':'block';
+  $('#srow').innerHTML=list.map(v=>{const ep=epFor(v);return `
+    <article class="short">
+      <button class="sthumb" type="button" data-play="${esc(v.id)}" aria-label="Play short: ${esc(v.topic)}">
+        <img src="${esc(v.thumb||sthumb(v.id))}" alt="" data-fb="${esc(v.id)}" loading="lazy" width="270" height="480">
+        ${v.code?`<span class="badge">${hl(v.code)}</span>`:''}
+        <span class="play"><span>${PLAY}</span></span>
+      </button>
+      <div class="sb">
+        <h4>${hl(v.topic||v.title)}</h4>
+        ${v.guest?`<span class="g">with ${hl(v.guest)}</span>`:''}
+        ${ep?`<button class="full" type="button" data-play="${esc(ep.id)}">Full episode${ep.code?' · '+esc(ep.code):''} →</button>`:''}
+      </div>
+    </article>`}).join('');
+  requestAnimationFrame(()=>{const r=$('#srow');document.querySelector('.snav').style.visibility=r.scrollWidth>r.clientWidth+4?'visible':'hidden'});
 }
 
 /* Player: the visitor presses play inside YouTube's own player (no autoplay), so every view counts on YouTube. */
 const dlg=$('#dlg');
 function openPlayer(id,start){
-  const v=videos.find(x=>x.id===id);if(!v)return;
+  const v=all.find(x=>x.id===id);if(!v)return;
+  const isShort=kind(v)==='short';dlg.classList.toggle('vertical',isShort);
   const s=start?`&start=${start|0}`:'';
   $('#frame').innerHTML=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1&playsinline=1${s}" title="${esc(v.title)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   $('#pTitle').textContent=v.topic||v.title;
   $('#pMeta').textContent=[v.code,v.guest&&('with '+v.guest),fmtDate(v.published)].filter(Boolean).join(' · ');
-  $('#pYT').href=`https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start?'&t='+(start|0)+'s':''}`;
+  $('#pYT').href=isShort?`https://www.youtube.com/shorts/${encodeURIComponent(id)}`:`https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start?'&t='+(start|0)+'s':''}`;
   if(!dlg.open)dlg.showModal();
   if(location.hash!=='#ep-'+id)history.replaceState(null,'','#ep-'+id);
 }
@@ -366,6 +431,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if
 document.addEventListener('error',e=>{const im=e.target;if(im.tagName==='IMG'&&im.dataset.fb&&!im.dataset.tried){im.dataset.tried=1;im.src=fallbackThumb(im.dataset.fb)}},true);
 $('#playLatest').addEventListener('click',()=>videos[0]&&openPlayer(videos[0].id));
 
+const srow=$('#srow');$('#sPrev').addEventListener('click',()=>srow.scrollBy({left:-srow.clientWidth*.8,behavior:'smooth'}));$('#sNext').addEventListener('click',()=>srow.scrollBy({left:srow.clientWidth*.8,behavior:'smooth'}));
 const qi=$('#q'),box=$('#searchBox');
 qi.addEventListener('input',()=>{q=qi.value.trim();box.classList.toggle('has',!!qi.value);renderGrid()});
 $('#clearQ').addEventListener('click',()=>{qi.value='';q='';box.classList.remove('has');renderGrid();qi.focus()});
@@ -383,7 +449,8 @@ if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduc
 }
 
 function boot(list){
-  videos=(Array.isArray(list)?list:[]).filter(v=>v&&v.id&&!v.hidden).sort((a,b)=>String(b.published).localeCompare(String(a.published)));
+  all=(Array.isArray(list)?list:[]).filter(v=>v&&v.id&&!v.hidden).sort((a,b)=>String(b.published).localeCompare(String(a.published)));
+  videos=all.filter(v=>kind(v)!=='short');shorts=all.filter(v=>kind(v)==='short');
   $('#epCount').textContent=String(videos.length).padStart(2,'0');
   renderFeature();renderGrid();
   const m=location.hash.match(/^#ep-([\w-]{6,})/);if(m)openPlayer(m[1]);
