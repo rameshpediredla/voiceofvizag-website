@@ -3,8 +3,12 @@
 and merge them into videos.json (newest first).
 
 YouTube's public RSS feed only returns the latest 15 uploads, so this script
-*adds* to videos.json instead of replacing it. Every episode ever published
+*adds* to videos.json instead of replacing it. Every video ever published
 stays on the site. Uses only the Python standard library and needs no API key.
+
+Each video gets a "type": "episode" (codes like RTR01) or "short" (codes like
+RTRSH01, or #shorts / #TeluguShorts in the title). The site shows them in
+separate sections.
 
 Fields you add by hand to an episode in videos.json (for example "thumb",
 "topic" or "guest") are kept on later runs.
@@ -26,8 +30,9 @@ NS = {"a": "http://www.w3.org/2005/Atom",
 UA = {"User-Agent": "Mozilla/5.0 (voiceofvizag.com episode updater)"}
 # Parts of a title that describe the show rather than the episode
 SHOW_BITS = re.compile(r"^(real talks with rammy|telugu podcast|podcast)$", re.I)
-CODE = re.compile(r"^RTR\s?\d+$", re.I)
-MANUAL = ("thumb", "topic", "guest", "code", "hidden")
+CODE = re.compile(r"^RTR\s?(SH)?\s?\d+$", re.I)
+SHORT_TAG = re.compile(r"#\w*shorts\b", re.I)
+MANUAL = ("thumb", "topic", "guest", "code", "hidden", "type")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -48,12 +53,22 @@ def is_short(video_id):
 
 
 def parse_title(title):
-    parts = [p.strip() for p in title.split("|") if p.strip()]
+    parts = [re.sub(r"\s*#\S+", "", p).strip() for p in title.split("|")]
+    parts = [p for p in parts if p]
     code = next((p.upper().replace(" ", "") for p in parts if CODE.match(p)), "")
     rest = [p for p in parts if not CODE.match(p) and not SHOW_BITS.match(p)]
     topic = rest[0] if rest else title
     guest = rest[1] if len(rest) > 1 else ""
     return topic, guest, code
+
+
+def classify(title, description, code, video_id=None):
+    """Return "short" or "episode". Naming comes first, YouTube's own answer last."""
+    if code.upper().startswith("RTRSH") or SHORT_TAG.search(title) or SHORT_TAG.search(description[:300]):
+        return "short"
+    if CODE.match(code or ""):
+        return "episode"
+    return "short" if video_id and is_short(video_id) else "episode"
 
 
 def fetch_feed():
@@ -84,23 +99,30 @@ def main():
     for item in feed:
         old = by_id.get(item["id"])
         if old is None:
-            if "#shorts" in (item["title"] + item["description"]).lower() or is_short(item["id"]):
-                print(f"Skipping Short: {item['title']}")
-                continue
             added += 1
         topic, guest, code = parse_title(item["title"])
-        merged = {**item, "topic": topic, "guest": guest, "code": code}
+        kind = (old or {}).get("_auto_type") if old and old.get("title") == item["title"] else None
+        kind = kind or classify(item["title"], item["description"], code, item["id"])
+        merged = {**item, "topic": topic, "guest": guest, "code": code, "type": kind}
         if old:
             for k in MANUAL:  # hand-edited fields win
                 if k in old and old.get(f"_auto_{k}") != old[k]:
                     merged[k] = old[k]
-        for k in ("topic", "guest", "code"):
-            merged[f"_auto_{k}"] = (topic, guest, code)[("topic", "guest", "code").index(k)]
+        for k, val in (("topic", topic), ("guest", guest), ("code", code), ("type", kind)):
+            merged[f"_auto_{k}"] = val
         by_id[item["id"]] = merged
+
+    # Older videos that have dropped out of the feed still get a type.
+    for v in by_id.values():
+        if "type" not in v:
+            topic, guest, code = parse_title(v.get("title", ""))
+            v.setdefault("code", code)
+            v["type"] = v["_auto_type"] = classify(v.get("title", ""), v.get("description", ""), v.get("code") or code)
 
     videos = sorted(by_id.values(), key=lambda v: v["published"], reverse=True)
     OUT.write_text(json.dumps(videos, ensure_ascii=False, indent=2) + "\n")
-    print(f"{len(videos)} episodes in videos.json ({added} new)")
+    n_short = sum(v.get("type") == "short" for v in videos)
+    print(f"{len(videos) - n_short} episodes and {n_short} shorts in videos.json ({added} new)")
     return 0
 
 
