@@ -52,6 +52,7 @@ h2.lbl{font-family:var(--sans);line-height:1.4}
 h2{font-family:var(--display);font-weight:700;font-size:clamp(36px,5vw,58px);line-height:1.04;text-transform:uppercase;letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<script src="/assets/track.js" defer></script>
 </head>
 <body>
 
@@ -492,7 +493,7 @@ function openPlayer(id,start){
   const v=all.find(x=>x.id===id);if(!v)return;
   const isShort=kind(v)==='short';dlg.classList.toggle('vertical',isShort);
   const s=start?`&start=${start|0}`:'';
-  $('#frame').innerHTML=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1&playsinline=1${s}" title="${esc(v.title)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('#frame').innerHTML=`<iframe src="https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1${s}" title="${esc(v.title)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   $('#pTitle').textContent=v.topic||v.title;
   $('#pMeta').textContent=[v.code,v.guest&&('with '+v.guest),fmtDate(v.published)].filter(Boolean).join(' · ');
   $('#pYT').href=isShort?`https://www.youtube.com/shorts/${encodeURIComponent(id)}`:`https://www.youtube.com/watch?v=${encodeURIComponent(id)}${start?'&t='+(start|0)+'s':''}`;
