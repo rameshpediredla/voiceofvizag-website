@@ -1,6 +1,7 @@
 # Keeps the episode list in sync with YouTube and publishes the site.
 # Checks YouTube every 6 hours, but only republishes when the episode list
 # changed. Every push and every manual run (Actions tab > Run workflow) publishes.
+# scripts/build_site.py writes the finished site (episode pages, sitemap) into _site/.
 name: Update episodes and deploy
 
 on:
@@ -50,13 +51,17 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Build pages (episodes written into the HTML, episode pages, sitemap)
+        if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
+        run: python scripts/build_site.py
+
       - uses: actions/configure-pages@v6
         if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
         with:
-          path: .
+          path: _site
 
       - id: deployment
         if: github.event_name != 'schedule' || steps.save.outputs.changed == 'true'
